@@ -150,3 +150,38 @@ def test_vector1d_dm_from_vector(float_seq_class, random_values, float_type, req
     assert isinstance(v.data, float_seq_class)
     assert isinstance(v.data.values[0], float_type)
     _assert_array_check(v, fixture_values, float_type)
+
+
+def test_vector1d_from_json_does_not_mutate_input_dict():
+    """from_json's type hint documents that a dict is an accepted input, so the
+    caller may reasonably keep using that same dict afterward."""
+    input_dict = {"data": {"values": [1.0, 2.0, 3.0]}}
+    expected = {"data": {"values": [1.0, 2.0, 3.0]}}
+
+    result = dm.Vector1D.from_json(input_dict)
+
+    assert input_dict == expected
+    _assert_array_check(result, [1.0, 2.0, 3.0], float)
+
+
+def test_list_of_vector1d_from_json_does_not_mutate_input_dict():
+    """Same as test_vector1d_from_json_does_not_mutate_input_dict, but for the
+    nested per-vector dicts in ListOfVector1D.from_json."""
+    input_dict = {
+        "vectors": [
+            {"data": {"values": [1.0, 2.0]}},
+            {"data": {"values": [3.0]}},
+        ]
+    }
+    expected = {
+        "vectors": [
+            {"data": {"values": [1.0, 2.0]}},
+            {"data": {"values": [3.0]}},
+        ]
+    }
+
+    result = dm.ListOfVector1D.from_json(input_dict)
+
+    assert input_dict == expected
+    assert isinstance(result, dm.ListOfVector1D)
+    assert len(result.vectors) == 2

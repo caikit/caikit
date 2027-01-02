@@ -101,7 +101,10 @@ class Vector1D(DataObjectBase):
     def from_json(cls, json_str: Union[Dict[str, Any], str]) -> "Vector1D":
         """JSON does not have different float types. Move data into data_pyfloatsequence"""
 
-        json_obj = json.loads(json_str) if isinstance(json_str, str) else json_str
+        # Copy rather than mutate a caller-supplied dict: from_json's own type hint
+        # documents that a dict is an accepted input, and the caller may still hold
+        # and use that same dict afterwards.
+        json_obj = json.loads(json_str) if isinstance(json_str, str) else dict(json_str)
         data = json_obj.pop("data")
         if data is not None:
             json_obj["data_pyfloatsequence"] = data
@@ -179,7 +182,12 @@ class ListOfVector1D(DataObjectBase):
     def from_json(cls, json_str: Union[Dict[str, Any], str]) -> "ListOfVector1D":
         """Fill in the vector data in an appropriate data_<float type sequence>"""
 
-        json_obj = json.loads(json_str) if isinstance(json_str, str) else json_str
+        # Copy rather than mutate a caller-supplied dict and its "vectors" entries:
+        # from_json's own type hint documents that a dict is an accepted input, and
+        # the caller may still hold and use that same dict (and its nested vectors)
+        # afterwards.
+        json_obj = json.loads(json_str) if isinstance(json_str, str) else dict(json_str)
+        json_obj["vectors"] = [dict(v) for v in json_obj["vectors"]]
         for v in json_obj["vectors"]:
             data = v.pop("data")
             if data is not None:
